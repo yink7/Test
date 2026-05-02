@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이도현과 인생네컷</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #111;
+      font-family: 'Arial', sans-serif;
+      color: #fff;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header .brand {
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: #a78bfa;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+
+    /* ─── Steps layout ─── */
+    .steps {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 960px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 36px;
+    }
+
+    .step {
+      background: #1e1e1e;
+      border: 1px solid #2e2e2e;
+      border-radius: 14px;
+      padding: 20px;
+      flex: 1 1 260px;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #a78bfa;
+      text-transform: uppercase;
+    }
+    .step h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f0f0f0;
+      line-height: 1.4;
+    }
+
+    /* ─── Upload ─── */
+    .upload-box {
+      border: 2px dashed #3a3a3a;
+      border-radius: 10px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color .2s;
+      position: relative;
+    }
+    .upload-box:hover { border-color: #a78bfa; }
+    .upload-box .hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: #666;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .upload-box .hint svg { opacity: 0.5; }
+    #preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      max-height: 200px;
+    }
+
+    /* ─── Removed preview ─── */
+    #removed-preview {
+      width: 100%;
+      max-height: 160px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: none;
+      background: repeating-conic-gradient(#2a2a2a 0% 25%, #222 0% 50%) 0 0 / 16px 16px;
+    }
+
+    /* ─── Camera ─── */
+    #camera-video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      display: none;
+      transform: scaleX(-1);
+    }
+    .camera-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #0a0a0a;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #444;
+      font-size: 0.8rem;
+    }
+
+    .thumbnails {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .thumbnails img {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 2px solid transparent;
+    }
+    .thumbnails img.latest { border-color: #a78bfa; }
+
+    /* ─── Buttons ─── */
+    .btn {
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: opacity .2s, transform .1s;
+      width: 100%;
+    }
+    .btn:hover:not(:disabled) { opacity: .85; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-green  { background: #16a34a; color: #fff; }
+    .btn-indigo { background: #4f46e5; color: #fff; }
+
+    .status-msg {
+      font-size: 0.78rem;
+      color: #aaa;
+      text-align: center;
+      min-height: 18px;
+    }
+    .status-msg.ok  { color: #4ade80; }
+    .status-msg.err { color: #f87171; }
+
+    /* ─── Photo strip result ─── */
+    #result-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    #result-section canvas {
+      max-width: min(360px, 90vw);
+      border-radius: 6px;
+      box-shadow: 0 0 60px rgba(124,58,237,.4);
+    }
+
+    /* ─── Progress bar ─── */
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: #2e2e2e;
+      border-radius: 3px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #a78bfa);
+      width: 0%;
+      transition: width .3s;
+      border-radius: 3px;
+    }
+
+    /* ─── Retake ─── */
+    #retake-btn { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">photoism</div>
+  <h1>이도현과 인생네컷</h1>
+</header>
+
+<div class="steps">
+
+  <!-- STEP 1: Upload + BG removal -->
+  <div class="step">
+    <div class="step-label">Step 01</div>
+    <h2>함께 찍을 인물 사진 업로드</h2>
+
+    <div class="upload-box" id="upload-box">
+      <span class="hint">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        클릭하여 사진 선택
+      </span>
+      <img id="preview-img" alt="uploaded">
+    </div>
+    <input type="file" id="file-input" accept="image/*" style="display:none">
+
+    <div class="progress-wrap" id="bg-progress-wrap">
+      <div class="progress-bar" id="bg-progress-bar"></div>
+    </div>
+
+    <button class="btn btn-purple" id="remove-bg-btn" disabled>배경 제거하기</button>
+    <div class="status-msg" id="bg-status"></div>
+
+    <img id="removed-preview" alt="background removed">
+  </div>
+
+  <!-- STEP 2: Camera + Capture -->
+  <div class="step">
+    <div class="step-label">Step 02</div>
+    <h2>내 사진 촬영 <span id="capture-count-label" style="color:#a78bfa">(0 / 4)</span></h2>
+
+    <div class="camera-placeholder" id="camera-placeholder">카메라 준비 중...</div>
+    <video id="camera-video" autoplay playsinline muted></video>
+
+    <button class="btn btn-indigo" id="start-camera-btn">📷 카메라 시작</button>
+    <button class="btn btn-purple" id="capture-btn" disabled>셔터 (0/4)</button>
+    <button class="btn" id="retake-btn" style="background:#374151">다시 찍기</button>
+
+    <div class="thumbnails" id="thumbnails"></div>
+  </div>
+
+  <!-- STEP 3: Generate -->
+  <div class="step">
+    <div class="step-label">Step 03</div>
+    <h2>인생네컷 생성</h2>
+    <p style="font-size:0.82rem;color:#777;line-height:1.6">
+      배경 제거 완료 + 4장 촬영 후<br>아래 버튼을 누르세요.
+    </p>
+    <button class="btn btn-purple" id="generate-btn" disabled>🎞 인생네컷 만들기</button>
+    <div class="status-msg" id="gen-status"></div>
+  </div>
+
+</div>
+
+<!-- Result strip -->
+<div id="result-section">
+  <canvas id="strip-canvas"></canvas>
+  <button class="btn btn-green" id="download-btn" style="max-width:300px">⬇ 저장하기</button>
+</div>
+
+
+<script type="module">
+// ─── Import background removal (WASM, runs fully in-browser) ───
+import { removeBackground } from
+  'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.4/dist/browser.mjs';
+
+// ─── State ───
+let personBitmap = null;   // ImageBitmap of bg-removed person
+let captures    = [];      // array of dataURLs (up to 4)
+let cameraStream = null;
+
+// ─── Elements ───
+const uploadBox      = document.getElementById('upload-box');
+const fileInput      = document.getElementById('file-input');
+const previewImg     = document.getElementById('preview-img');
+const removeBgBtn    = document.getElementById('remove-bg-btn');
+const bgStatus       = document.getElementById('bg-status');
+const bgProgressWrap = document.getElementById('bg-progress-wrap');
+const bgProgressBar  = document.getElementById('bg-progress-bar');
+const removedPreview = document.getElementById('removed-preview');
+
+const cameraVideo      = document.getElementById('camera-video');
+const cameraPlaceholder= document.getElementById('camera-placeholder');
+const startCameraBtn   = document.getElementById('start-camera-btn');
+const captureBtn       = document.getElementById('capture-btn');
+const retakeBtn        = document.getElementById('retake-btn');
+const thumbnails       = document.getElementById('thumbnails');
+const captureCountLabel= document.getElementById('capture-count-label');
+
+const generateBtn  = document.getElementById('generate-btn');
+const genStatus    = document.getElementById('gen-status');
+const resultSection= document.getElementById('result-section');
+const stripCanvas  = document.getElementById('strip-canvas');
+const downloadBtn  = document.getElementById('download-btn');
+
+let origFile = null;
+
+// ─── Upload ───
+uploadBox.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  origFile = f;
+  const url = URL.createObjectURL(f);
+  previewImg.src = url;
+  previewImg.style.display = 'block';
+  uploadBox.querySelector('.hint').style.display = 'none';
+  removeBgBtn.disabled = false;
+  bgStatus.textContent = '';
+  bgStatus.className = 'status-msg';
+  personBitmap = null;
+  removedPreview.style.display = 'none';
+  checkReady();
+});
+
+// ─── Background removal ───
+removeBgBtn.addEventListener('click', async () => {
+  if (!origFile) return;
+  removeBgBtn.disabled = true;
+  bgProgressWrap.style.display = 'block';
+  bgProgressBar.style.width = '5%';
+  bgStatus.textContent = '모델 로딩 중… (첫 실행 시 30~60초 소요)';
+  bgStatus.className = 'status-msg';
+
+  try {
+    const blob = await removeBackground(origFile, {
+      progress: (key, cur, total) => {
+        if (total > 0) {
+          const pct = Math.round(cur / total * 100);
+          bgProgressBar.style.width = pct + '%';
+          bgStatus.textContent = `처리 중… ${pct}%`;
+        }
+      }
+    });
+
+    bgProgressBar.style.width = '100%';
+
+    // Show transparent-bg preview
+    const objUrl = URL.createObjectURL(blob);
+    removedPreview.src = objUrl;
+    removedPreview.style.display = 'block';
+
+    personBitmap = await createImageBitmap(blob);
+    bgStatus.textContent = '✅ 배경 제거 완료!';
+    bgStatus.className = 'status-msg ok';
+    bgProgressWrap.style.display = 'none';
+    checkReady();
+  } catch (err) {
+    bgStatus.textContent = '❌ ' + err.message;
+    bgStatus.className = 'status-msg err';
+    bgProgressWrap.style.display = 'none';
+    removeBgBtn.disabled = false;
+  }
+});
+
+// ─── Camera ───
+startCameraBtn.addEventListener('click', async () => {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    });
+    cameraVideo.srcObject = cameraStream;
+    cameraVideo.style.display = 'block';
+    cameraPlaceholder.style.display = 'none';
+    startCameraBtn.disabled = true;
+    captureBtn.disabled = false;
+  } catch (err) {
+    alert('카메라 접근 실패: ' + err.message);
+  }
+});
+
+captureBtn.addEventListener('click', () => {
+  if (captures.length >= 4 || !cameraStream) return;
+
+  const cvs = document.createElement('canvas');
+  cvs.width  = cameraVideo.videoWidth  || 640;
+  cvs.height = cameraVideo.videoHeight || 480;
+  const ctx = cvs.getContext('2d');
+  // Mirror (selfie style)
+  ctx.translate(cvs.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(cameraVideo, 0, 0);
+
+  const url = cvs.toDataURL('image/jpeg', 0.92);
+  captures.push(url);
+
+  // Thumbnail
+  const img = document.createElement('img');
+  img.src = url;
+  // Remove 'latest' from previous
+  thumbnails.querySelectorAll('img').forEach(i => i.classList.remove('latest'));
+  img.classList.add('latest');
+  thumbnails.appendChild(img);
+
+  captureCountLabel.textContent = `(${captures.length} / 4)`;
+  captureBtn.textContent = `셔터 (${captures.length}/4)`;
+
+  if (captures.length >= 4) {
+    captureBtn.disabled = true;
+    retakeBtn.style.display = 'block';
+    // Stop camera to save resources
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraVideo.style.display = 'none';
+    cameraPlaceholder.style.display = 'flex';
+    cameraPlaceholder.textContent = '촬영 완료 ✅';
+  }
+  checkReady();
+});
+
+retakeBtn.addEventListener('click', async () => {
+  captures = [];
+  thumbnails.innerHTML = '';
+  captureCountLabel.textContent = '(0 / 4)';
+  captureBtn.textContent = '셔터 (0/4)';
+  retakeBtn.style.display = 'none';
+  checkReady();
+
+  // Restart camera
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' }, audio: false
+    });
+    cameraVideo.srcObject = cameraStream;
+    cameraVideo.style.display = 'block';
+    cameraPlaceholder.style.display = 'none';
+    captureBtn.disabled = false;
+  } catch(e) {
+    startCameraBtn.disabled = false;
+  }
+});
+
+// ─── Ready check ───
+function checkReady() {
+  generateBtn.disabled = !(personBitmap && captures.length === 4);
+}
+
+// ─── Generate strip ───
+generateBtn.addEventListener('click', async () => {
+  generateBtn.disabled = true;
+  genStatus.textContent = '생성 중…';
+  try {
+    await buildStrip();
+    resultSection.style.display = 'flex';
+    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    genStatus.textContent = '';
+  } catch(e) {
+    genStatus.textContent = '❌ ' + e.message;
+    genStatus.className = 'status-msg err';
+    generateBtn.disabled = false;
+  }
+});
+
+// ─── Build the photo strip ───
+async function buildStrip() {
+  // --- Dimensions (portrait, photoism ratio) ---
+  const STRIP_W  = 480;
+  const BORDER   = 14;        // outer black border
+  const GAP      = 6;         // gap between frames
+  const SIDE_R   = 22;        // right sidebar width for vertical text
+  const SIDE_L   = 18;        // left sidebar width with arrows
+  const HEADER_H = 56;
+  const FOOTER_H = 40;
+
+  const FRAME_W = STRIP_W - BORDER * 2 - SIDE_L - SIDE_R - GAP;
+  const FRAME_H = Math.round(FRAME_W * 0.72); // approx 4:3ish
+
+  const STRIP_H = HEADER_H + FOOTER_H + 4 * FRAME_H + 3 * GAP + BORDER * 2;
+
+  const cvs = stripCanvas;
+  cvs.width  = STRIP_W;
+  cvs.height = STRIP_H;
+  const c = cvs.getContext('2d');
+
+  // --- Outer background ---
+  c.fillStyle = '#0c0c0c';
+  c.fillRect(0, 0, STRIP_W, STRIP_H);
+
+  // --- Thin outer border lines ---
+  c.strokeStyle = '#2a2a2a';
+  c.lineWidth = 1;
+  c.strokeRect(5, 5, STRIP_W - 10, STRIP_H - 10);
+
+  // --- HEADER ---
+  // "photoism" brand
+  c.fillStyle = '#8b5cf6';
+  c.font = 'bold 12px Arial';
+  c.textAlign = 'left';
+  c.fillText('photoism', BORDER + SIDE_L, BORDER + 22);
+
+  // Main title (edgy / styled)
+  c.save();
+  c.fillStyle = '#c4b5fd';
+  c.font = 'bold italic 19px Arial';
+  c.textAlign = 'center';
+  c.fillText('이도현과 인생네컷', STRIP_W / 2, BORDER + 22);
+  c.restore();
+
+  // Small decorative circle (like the "I AM A RICH MAN" sticker in ref)
+  const stickerX = STRIP_W - BORDER - SIDE_R - 36;
+  const stickerY = BORDER + 10;
+  // Red circle
+  c.beginPath();
+  c.arc(stickerX, stickerY + 10, 16, 0, Math.PI * 2);
+  c.fillStyle = '#ef4444';
+  c.fill();
+  c.fillStyle = '#fff';
+  c.font = 'bold 6px Arial';
+  c.textAlign = 'center';
+  c.fillText('WITH', stickerX, stickerY + 7);
+  c.fillText('LEE', stickerX, stickerY + 14);
+  c.fillText('DO HYUN', stickerX, stickerY + 20);
+
+  // Green circle
+  c.beginPath();
+  c.arc(stickerX + 18, stickerY + 24, 10, 0, Math.PI * 2);
+  c.fillStyle = '#84cc16';
+  c.fill();
+  c.fillStyle = '#000';
+  c.font = 'bold 5px Arial';
+  c.textAlign = 'center';
+  c.fillText('네컷', stickerX + 18, stickerY + 25);
+  c.fillText('FAN', stickerX + 18, stickerY + 31);
+
+  // --- FRAMES ---
+  const frameStartX = BORDER + SIDE_L;
+  const frameStartY = BORDER + HEADER_H;
+
+  for (let i = 0; i < 4; i++) {
+    const fy = frameStartY + i * (FRAME_H + GAP);
+
+    // Cream background for photo area
+    c.fillStyle = '#f0ebe0';
+    c.fillRect(frameStartX, fy, FRAME_W, FRAME_H);
+
+    // --- Draw user photo as background ---
+    const userImg = await loadImage(captures[i]);
+    drawCover(c, userImg, frameStartX, fy, FRAME_W, FRAME_H);
+
+    // --- Subtle dark gradient on left side so person blends better ---
+    const leftGrad = c.createLinearGradient(frameStartX, fy, frameStartX + FRAME_W * 0.55, fy);
+    leftGrad.addColorStop(0, 'rgba(0,0,0,0.18)');
+    leftGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = leftGrad;
+    c.fillRect(frameStartX, fy, FRAME_W, FRAME_H);
+
+    // --- Draw bg-removed person on the LEFT side ---
+    const pw = personBitmap.width;
+    const ph = personBitmap.height;
+    // Scale person to fill ~45% of frame width, anchored to bottom
+    const targetH = FRAME_H;
+    const targetW = Math.round(targetH * (pw / ph));
+    const personX = frameStartX + 4;
+    const personY = fy;
+    c.drawImage(personBitmap, personX, personY, Math.min(targetW, FRAME_W * 0.52), targetH);
+
+    // --- Frame border ---
+    c.strokeStyle = '#0c0c0c';
+    c.lineWidth = 3;
+    c.strokeRect(frameStartX, fy, FRAME_W, FRAME_H);
+
+    // --- Left arrow marker (like in reference image) ---
+    const arrowX = BORDER + 4;
+    const arrowMY = fy + FRAME_H / 2;
+    c.fillStyle = '#8b5cf6';
+    c.beginPath();
+    c.moveTo(arrowX,     arrowMY - 6);
+    c.lineTo(arrowX + 8, arrowMY);
+    c.lineTo(arrowX,     arrowMY + 6);
+    c.fill();
+  }
+
+  // --- Right sidebar vertical text ---
+  c.save();
+  c.translate(STRIP_W - BORDER - SIDE_R + 10, frameStartY + (4 * FRAME_H + 3 * GAP) / 2);
+  c.rotate(Math.PI / 2);
+  c.fillStyle = '#8b5cf6';
+  c.font = 'bold 10px Arial';
+  c.textAlign = 'center';
+  c.fillText('이도현과 인생네컷  ·  Fan Edition', 0, 0);
+  c.restore();
+
+  // Second vertical text (like "The 6th Mini Album")
+  c.save();
+  c.translate(STRIP_W - BORDER - 6, frameStartY + (4 * FRAME_H + 3 * GAP) / 2);
+  c.rotate(Math.PI / 2);
+  c.fillStyle = '#6d28d9';
+  c.font = '9px Arial';
+  c.textAlign = 'center';
+  c.fillText('photoism  ·  인생네컷  ·  K-Drama Fan', 0, 0);
+  c.restore();
+
+  // --- FOOTER ---
+  const footerY = frameStartY + 4 * FRAME_H + 3 * GAP;
+
+  // Horizontal divider
+  c.strokeStyle = '#222';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(BORDER, footerY + 4);
+  c.lineTo(STRIP_W - BORDER, footerY + 4);
+  c.stroke();
+
+  c.fillStyle = '#555';
+  c.font      = '9px Arial';
+  c.textAlign = 'center';
+  c.fillText('© photoism  fan edition  —  인생네컷', STRIP_W / 2, footerY + 22);
+  c.fillStyle = '#8b5cf6';
+  c.font = 'bold 9px Arial';
+  c.fillText('photoism', BORDER + SIDE_L + 4, footerY + 22);
+}
+
+// ─── Helpers ───
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = src;
+  });
+}
+
+// Cover-fit: fill rect without distortion, center-crop
+function drawCover(ctx, img, x, y, w, h) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const sw = w / scale;
+  const sh = h / scale;
+  const sx = (img.width  - sw) / 2;
+  const sy = (img.height - sh) / 2;
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+// ─── Download ───
+downloadBtn.addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = '이도현과_인생네컷.png';
+  a.href = stripCanvas.toDataURL('image/png');
+  a.click();
+});
+</script>
+</body>
+</html>
